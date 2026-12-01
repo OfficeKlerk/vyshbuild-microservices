@@ -1,0 +1,36 @@
+services:
+  # хранит сдачи и файлы; наружу не открыт, доступен только из сети compose
+  store:
+    build: ./VyshBuild.Store
+    environment:
+      - Storage__DataDirectory=/app/data
+    volumes:
+      - store-data:/app/data
+
+  # проверяет сдачи и хранит отчёты; файлы берёт из store по имени сервиса
+  analyze:
+    build: ./VyshBuild.Analyze
+    environment:
+      - Storage__DataDirectory=/app/data
+      - Store__BaseUrl=http://store:8080
+    volumes:
+      - analyze-data:/app/data
+    depends_on:
+      - store
+
+  # единственная точка входа: http://localhost:8080/swagger
+  gateway:
+    build: ./VyshBuild.Gateway
+    environment:
+      - Services__StoreUrl=http://store:8080
+      - Services__AnalyzeUrl=http://analyze:8080
+    ports:
+      - "8080:8080"
+    depends_on:
+      - store
+      - analyze
+
+# данные переживают docker compose down и перезапуск контейнеров
+volumes:
+  store-data:
+  analyze-data:
